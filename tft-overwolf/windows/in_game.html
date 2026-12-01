@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TFT Comps — overlay</title>
+<style>
+  :root{--bg:rgba(12,15,20,.92);--panel:rgba(26,31,40,.95);--line:#2c3440;--text:#e8ebf0;--muted:#8d97a7;--accent:#e8b65a;--good:#4fc28b;
+    --c1:#9aa4b1;--c2:#3fb56b;--c3:#3b8fe0;--c4:#b05be0;--c5:#f0b429;--S:#ff5f6d;--A:#ff9f43;--B:#ffd166;--C:#7bd389;--X:#8b95a5}
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  html,body{margin:0;height:100%;background:transparent;color:var(--text);font:13px/1.35 system-ui,Segoe UI,Roboto,sans-serif;overflow:hidden;user-select:none}
+  .shell{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--bg);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  body.electron .shell{border-radius:0}
+  header{display:flex;align-items:center;gap:8px;padding:7px 10px;background:rgba(0,0,0,.35);border-bottom:1px solid var(--line);cursor:move}
+  body.electron header{-webkit-app-region:drag}
+  body.electron header button{-webkit-app-region:no-drag}
+  header b{font-size:13px}
+  .chip{font-size:11px;padding:1px 7px;border-radius:9px;background:#2a313c;color:var(--muted)}
+  .chip.live{background:rgba(79,194,139,.18);color:var(--good)}
+  .sp{flex:1}
+  .ib{background:none;border:0;color:var(--muted);cursor:pointer;font-size:15px;padding:0 4px}
+  .ib:hover,.ib.on{color:var(--text)}
+  .body{flex:1;overflow:auto;padding:8px}
+  .body::-webkit-scrollbar,.drop::-webkit-scrollbar{width:6px}.body::-webkit-scrollbar-thumb{background:#3a4350;border-radius:3px}
+  .comp{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px;margin-bottom:6px;cursor:pointer}
+  .comp.top{border-color:var(--accent)}
+  .hd{display:flex;align-items:center;gap:8px}
+  .tier{width:24px;height:24px;border-radius:5px;display:grid;place-items:center;font-weight:800;color:#111;flex:none}
+  .ttl{flex:1;min-width:0}
+  .ttl div:first-child{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sub{font-size:11px;color:var(--muted)}
+  .pct{font-weight:700;color:var(--accent);font-size:15px}
+  .cp{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:5px;border:1px solid var(--line);background:#222a35;color:var(--muted);cursor:pointer;padding:0}
+  .cp:hover{color:var(--text);border-color:var(--accent)}
+  .cp.ok{color:var(--good);border-color:var(--good)}
+  .toast{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:#1f2a22;color:var(--good);border:1px solid rgba(79,194,139,.5);border-radius:6px;padding:5px 10px;font-size:12px;white-space:nowrap;z-index:9}
+  .lbl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin:7px 0 3px}
+  .units{display:flex;flex-wrap:wrap;gap:3px}
+  .u{position:relative;width:34px}
+  .u .p{width:34px;height:34px;border-radius:5px;border:2px solid var(--c1);overflow:hidden;background:#000}
+  .u .p img{width:100%;height:100%;object-fit:cover;display:block}
+  .u.have .p{box-shadow:0 0 0 2px var(--good)}
+  .u.shop .p{box-shadow:0 0 0 2px var(--accent),0 0 8px var(--accent)}
+  .u .st{position:absolute;top:-2px;left:0;right:0;text-align:center;font-size:9px;color:var(--accent);text-shadow:0 0 3px #000}
+  .u .its{display:flex;justify-content:center;gap:1px;height:11px;margin-top:1px}
+  .u .its img{width:11px;height:11px;border-radius:2px}
+  .u .its img.can{outline:1px solid var(--good)}
+  .cost1{border-color:var(--c1)!important}.cost2{border-color:var(--c2)!important}.cost3{border-color:var(--c3)!important}.cost4{border-color:var(--c4)!important}.cost5{border-color:var(--c5)!important}
+  .buy{margin-top:7px;padding:5px 7px;border-radius:6px;background:rgba(232,182,90,.12);border:1px solid rgba(232,182,90,.4);font-size:12px}
+  .buy b{color:var(--accent)}
+  .why{display:flex;flex-wrap:wrap;gap:3px;margin-top:6px}
+  .why span{font-size:10.5px;color:var(--good);background:rgba(79,194,139,.1);border:1px solid rgba(79,194,139,.3);border-radius:8px;padding:0 6px}
+  .tip{margin-top:6px;font-size:12px;color:#cfd5de;background:rgba(255,255,255,.04);border-left:2px solid var(--accent);padding:4px 7px;border-radius:0 5px 5px 0}
+  .empty{color:var(--muted);text-align:center;padding:18px 8px}
+  .warn{font-size:11px;color:#e9a06a;margin:4px 2px}
+  .dev{display:flex;gap:6px;padding:6px 8px;border-top:1px solid var(--line);background:rgba(0,0,0,.3)}
+  button.sm{font:inherit;font-size:11px;color:var(--text);background:#2a313c;border:1px solid var(--line);border-radius:5px;padding:3px 8px;cursor:pointer}
+  button.sm.on{background:var(--accent);color:#111;border-color:var(--accent)}
+  .grip{position:absolute;right:0;bottom:0;width:14px;height:14px;cursor:nwse-resize;background:linear-gradient(135deg,transparent 50%,#4a5260 50%)}
+  body.electron .grip{display:none}
+  /* modo manual */
+  .manual{padding:8px;border-bottom:1px solid var(--line);background:rgba(0,0,0,.2);display:flex;flex-direction:column;gap:6px}
+  .manual .row{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+  .search{position:relative}
+  .search input{width:100%;padding:5px 8px;border-radius:5px;border:1px solid var(--line);background:#0b0e13;color:var(--text);font:inherit}
+  .drop{position:absolute;left:0;right:0;top:100%;z-index:5;background:#151a22;border:1px solid var(--line);border-radius:5px;max-height:220px;overflow:auto}
+  .drop div{display:flex;align-items:center;gap:6px;padding:3px 6px;cursor:pointer}
+  .drop div.act,.drop div:hover{background:#26303c}
+  .drop img{width:22px;height:22px;border-radius:4px}
+  .myboard{display:flex;flex-wrap:wrap;gap:3px;min-height:36px}
+  .myboard .u{cursor:pointer}
+  .mycomps{display:flex;flex-wrap:wrap;gap:3px}
+  .ci{position:relative;cursor:pointer}
+  .ci img{width:24px;height:24px;border-radius:4px;display:block;opacity:.45}
+  .ci.has img{opacity:1;outline:1px solid var(--good)}
+  .ci b{position:absolute;right:-2px;bottom:-3px;font-size:10px;background:#000;border-radius:6px;padding:0 3px;color:var(--good)}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header id="drag">
+    <b>⚔️ TFT Comps</b><span class="chip" id="status">…</span><span class="sp"></span>
+    <button class="ib" id="editBtn" title="Mostrar/ocultar painel do meu jogo" hidden>✎</button>
+    <button class="ib" id="refresh" title="Atualizar tier list">↻</button>
+    <button class="ib" id="min" title="Ocultar (Alt+C)">—</button>
+    <button class="ib" id="quit" title="Fechar" hidden>✕</button>
+  </header>
+  <div class="manual" id="manual" hidden>
+    <div class="row">
+      <span class="sub">Estágio</span>
+      <button class="sm" data-stage="2">2</button><button class="sm" data-stage="3">3</button><button class="sm" data-stage="4">4+</button>
+      <span class="sp"></span><button class="sm" id="clear">Limpar</button>
+    </div>
+    <div class="search"><input id="q" placeholder="+ campeão (digite e Enter)…" autocomplete="off"><div class="drop" id="drop" hidden></div></div>
+    <div class="myboard" id="myboard"></div>
+    <div class="mycomps" id="mycomps"></div>
+    <div class="sub">Clique no campeão: ★ → ★★ → ★★★ · botão direito remove. Itens: clique +1, direito −1.</div>
+  </div>
+  <div class="body" id="list"><div class="empty">Carregando comps…</div></div>
+  <div class="dev" id="dev" hidden>
+    <span class="sub" style="align-self:center">Modo teste:</span>
+    <button class="sm" id="simStep">Simular próximo evento</button>
+    <button class="sm" id="simReset">Zerar</button>
+  </div>
+  <div class="grip" id="grip"></div>
+  <div class="toast" id="toast" hidden></div>
+</div>
+
+<script src="../js/engine.js"></script>
+<script src="../js/gep.js"></script>
+<script>
+const OW = typeof overwolf !== 'undefined';
+const DEV = !OW && new URLSearchParams(location.search).has('dev');
+const MANUAL = !OW && !DEV;               // janela "sempre por cima" ou navegador comum
+const MANUAL_KEY = 'tftrec.manual.v1';
+const { esc, IMG } = TFT;
+const $ = id => document.getElementById(id);
+let winId = null, expanded = null;
+let M = Object.assign({ stage: '2', board: {}, comps: {}, open: true }, JSON.parse(localStorage.getItem(MANUAL_KEY) || '{}'));
+const saveM = () => localStorage.setItem(MANUAL_KEY, JSON.stringify(M));
+
+function readLive() {
+  try { return JSON.parse(localStorage.getItem(TFTGep.LIVE_KEY)) || {}; } catch { return {}; }
+}
+
+function currentState() {
+  if (MANUAL) return { stage: M.stage, board: M.board, comps: M.comps, items: [], shop: [], unknown: [], manual: true };
+  return TFTGep.toState(readLive(), TFT);
+}
+
+function unitHtml(u, s, showItems) {
+  const c = TFT.data.champs.get(u.apiName);
+  const cls = ['u', s.have.has(u.apiName) ? 'have' : '', s.shopHits.includes(u.apiName) ? 'shop' : ''].join(' ');
+  const its = showItems ? (u.items || []).map(it =>
+    `<img class="${s.canBuild.has(u.apiName + '|' + it) ? 'can' : ''}" src="${IMG.item(it)}" title="${esc(TFT.data.items.get(it)?.name || it)}" onerror="this.remove()">`).join('') : '';
+  return `<div class="${cls}" title="${esc(c?.label || u.apiName)}"><div class="p cost${c?.cost || 1}"><img src="${IMG.champ(u.apiName)}" onerror="this.style.visibility='hidden'"></div>
+    ${u.stars > 1 ? `<div class="st">${'★'.repeat(u.stars)}</div>` : ''}<div class="its">${its}</div></div>`;
+}
+
+// ---------- painel manual ----------
+function renderManual() {
+  if (!MANUAL) return;
+  $('manual').hidden = !M.open;
+  $('editBtn').classList.toggle('on', M.open);
+  document.querySelectorAll('[data-stage]').forEach(b => b.classList.toggle('on', b.dataset.stage === M.stage));
+  const keys = Object.keys(M.board);
+  $('myboard').innerHTML = keys.length
+    ? keys.map(a => { const c = TFT.data.champs.get(a); return `<div class="u" data-api="${esc(a)}" title="${esc(c?.label || a)}"><div class="p cost${c?.cost || 1}"><img src="${IMG.champ(a)}"></div>${M.board[a] > 1 ? `<div class="st">${'★'.repeat(M.board[a])}</div>` : ''}</div>`; }).join('')
+    : '<span class="sub" style="align-self:center">Nenhum campeão ainda — use a busca acima.</span>';
+  $('mycomps').innerHTML = TFT.data.components.map(c => {
+    const n = M.comps[c.apiName] || 0;
+    return `<div class="ci ${n ? 'has' : ''}" data-c="${c.apiName}" title="${esc(c.name)}"><img src="${IMG.item(c.apiName)}">${n ? `<b>${n}</b>` : ''}</div>`;
+  }).join('');
+}
+
+let dropIdx = 0, dropList = [];
+function renderDrop() {
+  const q = $('q').value.trim().toLowerCase();
+  if (!q) { $('drop').hidden = true; return; }
+  dropList = [...TFT.data.champs.values()]
+    .filter(c => c.cost >= 1 && c.cost <= 5 && (c.label.toLowerCase().includes(q) || c.traitNames.some(t => t.toLowerCase().startsWith(q))))
+    .sort((a, b) => (b.label.toLowerCase().startsWith(q) - a.label.toLowerCase().startsWith(q)) || a.cost - b.cost)
+    .slice(0, 8);
+  dropIdx = Math.min(dropIdx, Math.max(0, dropList.length - 1));
+  $('drop').hidden = !dropList.length;
+  $('drop').innerHTML = dropList.map((c, i) => `<div class="${i === dropIdx ? 'act' : ''}" data-api="${c.apiName}">
+    <img src="${IMG.champ(c.apiName)}"><span>${esc(c.label)}</span><span class="sub">${c.cost}g · ${esc(c.traitNames.join(', '))}</span></div>`).join('');
+}
+function addChamp(api) {
+  if (!api) return;
+  M.board[api] = M.board[api] ? Math.min(3, M.board[api] + 1) : 1;
+  $('q').value = ''; dropIdx = 0; $('drop').hidden = true;
+  saveM(); renderAll();
+}
+
+// ---------- lista de comps ----------
+function render() {
+  if (!TFT.data) return;
+  const live = readLive();
+  const S = currentState();
+  const inGame = !MANUAL && live.inGame && (Object.keys(S.board).length || S.stageLabel);
+  const st = $('status');
+  st.className = 'chip' + (inGame || (MANUAL && Object.keys(M.board).length) ? ' live' : '');
+  st.textContent = MANUAL ? `manual · estágio ${M.stage}`
+    : inGame ? `● ao vivo · ${S.stageLabel || 'estágio ' + S.stage}${isFinite(S.gold) ? ' · ' + S.gold + 'g' : ''}${S.level ? ' · nv ' + S.level : ''}`
+    : 'aguardando partida';
+
+  const ranked = TFT.rank(S, { hideX: true }).slice(0, 8);
+  if (expanded === null || !ranked.some(r => r.g.id === expanded)) expanded = ranked[0]?.g.id;
+  const shopNames = a => TFT.data.champs.get(a)?.name || a;
+
+  let html = '';
+  if (!MANUAL && !inGame) html += `<div class="empty">Abra uma partida de TFT — o overlay lê seu board, banco, itens e loja automaticamente.<br><br>Enquanto isso, as melhores comps do tier list:</div>`;
+  if (MANUAL && !ranked[0]?.hasInput) html += `<div class="empty">Adicione seus campeões e componentes acima. Por enquanto, as melhores do tier list:</div>`;
+  if (S.unknown.length) html += `<div class="warn">Não reconheci: ${esc([...new Set(S.unknown)].slice(0, 5).join(', '))}</div>`;
+
+  html += ranked.map((s, i) => {
+    const g = s.g, open = g.id === expanded;
+    const head = `<div class="hd"><div class="tier" style="background:var(--${g.tier || 'X'})">${esc(g.tier)}</div>
+      <div class="ttl"><div>${esc(g.title)}</div><div class="sub">${esc(g.style)}</div></div>
+      ${s.hasInput ? `<div class="pct">${s.pct}%</div>` : ''}
+      <button class="cp" data-code="${esc(TFT.teamCode(g))}" title="Copiar código do Team Planner">${COPY_ICON}</button></div>`;
+    if (!open) {
+      const mini = (S.stage <= 2 ? g.earlyComp : g.finalComp).slice(0, 8);
+      return `<div class="comp" data-id="${g.id}">${head}<div class="units" style="margin-top:5px">${mini.map(u => unitHtml({ ...u, stars: 0 }, s, false)).join('')}</div></div>`;
+    }
+    const tip = TFT.tipForStage(g, S.stage);
+    return `<div class="comp ${s.hasInput && i === 0 ? 'top' : ''}" data-id="${g.id}">${head}
+      ${s.shopHits.length ? `<div class="buy">🛒 Na loja agora: <b>${s.shopHits.map(shopNames).map(esc).join(', ')}</b></div>` : ''}
+      <div class="lbl">Early units</div><div class="units">${g.earlyComp.map(u => unitHtml(u, s, true)).join('')}</div>
+      <div class="lbl">Board final</div><div class="units">${g.finalComp.map(u => unitHtml(u, s, true)).join('')}</div>
+      ${s.why.length ? `<div class="why">${s.why.slice(0, 6).map(w => `<span>✓ ${esc(w)}</span>`).join('')}</div>` : ''}
+      ${tip ? `<div class="tip"><b>${esc(tip.stage)}:</b> ${esc(tip.tip)}</div>` : ''}
+    </div>`;
+  }).join('');
+  $('list').innerHTML = html;
+}
+function renderAll() { renderManual(); render(); }
+
+const COPY_ICON = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+const CHECK_ICON = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+let toastTimer;
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.hidden = true, 2200);
+}
+
+$('list').addEventListener('click', async e => {
+  const b = e.target.closest('.cp');
+  if (b) {
+    e.stopPropagation();
+    const ok = await TFT.copy(b.dataset.code);
+    b.innerHTML = CHECK_ICON; b.classList.add('ok');
+    setTimeout(() => { b.innerHTML = COPY_ICON; b.classList.remove('ok'); }, 1500);
+    toast(ok ? 'Código copiado — cole no Team Planner do jogo' : 'Não consegui copiar');
+    return;
+  }
+  const c = e.target.closest('.comp'); if (!c) return;
+  expanded = c.dataset.id; render();
+});
+window.addEventListener('storage', e => { if (e.key === TFTGep.LIVE_KEY) render(); });
+$('refresh').onclick = () => TFT.load(true).then(renderAll).catch(() => {});
+
+if (OW) {
+  overwolf.windows.getCurrentWindow(r => { winId = r.window.id; });
+  $('drag').addEventListener('mousedown', e => { if (!e.target.closest('button') && winId) overwolf.windows.dragMove(winId); });
+  $('grip').addEventListener('mousedown', () => winId && overwolf.windows.dragResize(winId, 'BottomRight'));
+  $('min').onclick = () => winId && overwolf.windows.minimize(winId);
+} else {
+  if (window.tftWin) {
+    document.body.classList.add('electron');
+    $('min').onclick = () => window.tftWin.hide();
+    $('quit').hidden = false; $('quit').onclick = () => window.tftWin.quit();
+  }
+  else $('min').hidden = true;
+  $('grip').hidden = true;
+}
+
+if (DEV) {
+  $('dev').hidden = false;
+  let step = 0, sim = { inGame: true };
+  $('simStep').onclick = () => {
+    const f = TFTMock.frames[step % TFTMock.frames.length]; step++;
+    TFTGep.applyInfo(sim, f.info); sim.ts = Date.now();
+    localStorage.setItem(TFTGep.LIVE_KEY, JSON.stringify(sim)); render();
+  };
+  $('simReset').onclick = () => { step = 0; sim = { inGame: true }; localStorage.removeItem(TFTGep.LIVE_KEY); render(); };
+  const s = document.createElement('script'); s.src = '../js/mock.js'; document.body.appendChild(s);
+}
+
+if (MANUAL) {
+  $('editBtn').hidden = false;
+  $('editBtn').onclick = () => { M.open = !M.open; saveM(); renderManual(); };
+  document.querySelectorAll('[data-stage]').forEach(b => b.onclick = () => { M.stage = b.dataset.stage; saveM(); renderAll(); });
+  $('clear').onclick = () => { M.board = {}; M.comps = {}; saveM(); renderAll(); };
+  $('q').addEventListener('input', () => { dropIdx = 0; renderDrop(); });
+  $('q').addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown') { dropIdx = Math.min(dropList.length - 1, dropIdx + 1); renderDrop(); e.preventDefault(); }
+    else if (e.key === 'ArrowUp') { dropIdx = Math.max(0, dropIdx - 1); renderDrop(); e.preventDefault(); }
+    else if (e.key === 'Enter') addChamp(dropList[dropIdx]?.apiName);
+    else if (e.key === 'Escape') { $('q').value = ''; renderDrop(); }
+  });
+  $('q').addEventListener('blur', () => setTimeout(() => $('drop').hidden = true, 150));
+  $('drop').addEventListener('mousedown', e => { const d = e.target.closest('[data-api]'); if (d) { e.preventDefault(); addChamp(d.dataset.api); } });
+  $('myboard').addEventListener('click', e => {
+    const u = e.target.closest('[data-api]'); if (!u) return;
+    const a = u.dataset.api; M.board[a] = M.board[a] >= 3 ? 1 : M.board[a] + 1; saveM(); renderAll();
+  });
+  $('myboard').addEventListener('contextmenu', e => {
+    const u = e.target.closest('[data-api]'); if (!u) return; e.preventDefault();
+    delete M.board[u.dataset.api]; saveM(); renderAll();
+  });
+  $('mycomps').addEventListener('click', e => {
+    const c = e.target.closest('[data-c]'); if (!c) return;
+    M.comps[c.dataset.c] = (M.comps[c.dataset.c] || 0) + 1; saveM(); renderAll();
+  });
+  $('mycomps').addEventListener('contextmenu', e => {
+    const c = e.target.closest('[data-c]'); if (!c) return; e.preventDefault();
+    M.comps[c.dataset.c] = Math.max(0, (M.comps[c.dataset.c] || 0) - 1); saveM(); renderAll();
+  });
+}
+
+TFT.load(false).then(renderAll).catch(e => {
+  $('list').innerHTML = `<div class="empty">Sem conexão com o TFTAcademy (${esc(e.message)}). Clique em ↻.</div>`;
+});
+setInterval(() => TFT.load(false).then(renderAll).catch(() => {}), 30 * 60 * 1000);
+</script>
+</body>
+</html>

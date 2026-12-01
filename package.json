@@ -1,0 +1,32 @@
+{
+  "name": "tft-comps",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Recomendador de comps de TFT (Set 19) com dados do TFTAcademy: janela sempre por cima do jogo.",
+  "author": "kiqu3z",
+  "main": "janela/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node tft-overwolf/tests/gep.test.mjs",
+    "dist": "electron-builder --win portable",
+    "overwolf": "powershell -ExecutionPolicy Bypass -File tft-overwolf/tools/build.ps1"
+  },
+  "build": {
+    "appId": "com.kiqu3z.tftcomps",
+    "productName": "TFT Comps",
+    "files": [
+      "package.json",
+      "janela/**",
+      "tft-overwolf/windows/**",
+      "tft-overwolf/js/**",
+      "tft-overwolf/icons/**"
+    ],
+    "directories": { "output": "release" },
+    "win": { "target": "portable", "icon": "tft-overwolf/icons/launcher.ico" },
+    "portable": { "artifactName": "TFT-Comps.exe" }
+  },
+  "devDependencies": {
+    "electron": "^45.5.0",
+    "electron-builder": "^26.0.0"
+  }
+}

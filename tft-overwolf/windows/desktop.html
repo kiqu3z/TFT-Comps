@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TFT Comp Recomendador</title>
+<style>
+  :root{
+    --bg:#0e1116; --panel:#161b22; --panel2:#1d232c; --line:#2a313c; --text:#e6e9ee; --muted:#8b95a5;
+    --accent:#e8b65a; --good:#4fc28b; --c1:#9aa4b1; --c2:#3fb56b; --c3:#3b8fe0; --c4:#b05be0; --c5:#f0b429;
+    --S:#ff5f6d; --A:#ff9f43; --B:#ffd166; --C:#7bd389; --X:#8b95a5;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 system-ui,Segoe UI,Roboto,sans-serif}
+  header{display:flex;align-items:center;gap:16px;padding:12px 20px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:5}
+  header h1{font-size:17px;margin:0}
+  header .meta{color:var(--muted);font-size:12px}
+  header .sp{flex:1}
+  button{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:6px 10px;cursor:pointer}
+  button:hover{border-color:var(--accent)}
+  button.on{background:var(--accent);color:#111;border-color:var(--accent)}
+  main{display:grid;grid-template-columns:minmax(360px,440px) 1fr;gap:16px;padding:16px 20px;align-items:start}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+  h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 10px}
+  .left{position:sticky;top:64px;max-height:calc(100vh - 80px);overflow:auto;display:flex;flex-direction:column;gap:12px}
+  input[type=search]{width:100%;padding:8px 10px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit}
+  .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .seg button{padding:4px 9px;font-size:12px}
+  .pool{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+  .costrow{display:flex;flex-wrap:wrap;gap:4px}
+  .champ{position:relative;width:44px;height:44px;border-radius:6px;border:2px solid var(--c1);overflow:hidden;cursor:pointer;background:#000;flex:none}
+  .champ img{width:100%;height:100%;object-fit:cover;display:block}
+  .champ .nm{position:absolute;left:0;right:0;bottom:0;font-size:9px;text-align:center;background:rgba(0,0,0,.7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 1px}
+  .champ.sel{outline:2px solid var(--accent);outline-offset:1px}
+  .champ.dim{opacity:.35}
+  .cost1{border-color:var(--c1)}.cost2{border-color:var(--c2)}.cost3{border-color:var(--c3)}.cost4{border-color:var(--c4)}.cost5{border-color:var(--c5)}
+  .stars{position:absolute;top:0;left:0;right:0;text-align:center;font-size:10px;color:var(--accent);text-shadow:0 0 3px #000;line-height:1}
+  .board{display:flex;flex-wrap:wrap;gap:6px;min-height:52px}
+  .empty{color:var(--muted);font-size:12px}
+  .comp-items{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+  .citem{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px}
+  .citem img{width:32px;height:32px;border-radius:5px;border:1px solid var(--line);cursor:pointer}
+  .citem .cnt{display:flex;gap:4px;align-items:center}
+  .citem .cnt button{padding:0 5px;font-size:11px;line-height:16px}
+  .hint{color:var(--muted);font-size:12px;margin-top:6px}
+  .results{display:flex;flex-direction:column;gap:12px}
+  .comp{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;grid-template-columns:44px 1fr auto;gap:12px}
+  .comp.top{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+  .tier{width:40px;height:40px;border-radius:8px;display:grid;place-items:center;font-weight:800;font-size:20px;color:#111}
+  .comp h3{margin:0;font-size:16px}
+  .sub{color:var(--muted);font-size:12px;margin-top:2px}
+  .score{text-align:right;min-width:120px}
+  .cp{font-size:12px;padding:4px 8px;margin-bottom:8px;white-space:nowrap}
+  .cp.ok{border-color:var(--good);color:var(--good)}
+  .score .n{font-size:22px;font-weight:700;color:var(--accent)}
+  .bar{height:6px;background:var(--panel2);border-radius:3px;overflow:hidden;margin-top:4px}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),#ffdd8a)}
+  .lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin:10px 0 4px}
+  .units{display:flex;flex-wrap:wrap;gap:6px}
+  .unit{display:flex;flex-direction:column;align-items:center;width:52px}
+  .unit .champ{width:46px;height:46px;cursor:default}
+  .unit.have .champ{box-shadow:0 0 0 2px var(--good),0 0 10px var(--good)}
+  .unit .its{display:flex;gap:1px;margin-top:2px;min-height:14px}
+  .unit .its img{width:14px;height:14px;border-radius:2px}
+  .unit .its img.can{outline:1px solid var(--good)}
+  .traits{display:flex;flex-wrap:wrap;gap:4px}
+  .trait{display:flex;align-items:center;gap:4px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:1px 8px 1px 3px;font-size:11px}
+  .trait img{width:16px;height:16px;filter:brightness(0) invert(1)}
+  .trait.t1{border-color:#a86f3a}.trait.t3{border-color:#9aa4b1}.trait.t5{border-color:#e8b65a}.trait.t6{border-color:#c06bff}
+  .why{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+  .why span{font-size:11px;background:rgba(79,194,139,.12);color:var(--good);border:1px solid rgba(79,194,139,.35);border-radius:10px;padding:1px 8px}
+  details{margin-top:8px}
+  summary{cursor:pointer;color:var(--muted);font-size:12px}
+  .tips{margin:6px 0 0;padding-left:18px;font-size:13px}
+  .tips li{margin-bottom:4px}
+  a{color:var(--accent)}
+  .status{padding:40px;text-align:center;color:var(--muted)}
+  .filters{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+  @media (max-width:900px){main{grid-template-columns:1fr}.left{position:static;max-height:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>⚔️ TFT Recomendador — Set 19</h1>
+  <span class="meta" id="meta">carregando…</span>
+  <span class="sp"></span>
+  <button id="liveBtn" hidden title="Usar board/banco/itens lidos da partida">🎮 Partida ao vivo</button>
+  <button id="refresh" title="Baixar dados novos do TFTAcademy">↻ Atualizar dados</button>
+</header>
+
+<main>
+  <section class="left">
+    <div class="card">
+      <h2>Estágio do jogo</h2>
+      <div class="row seg" id="stage">
+        <button data-v="2">2-x (early)</button>
+        <button data-v="3">3-x (mid)</button>
+        <button data-v="4">4-x+ (late)</button>
+      </div>
+      <div class="hint">No early, as <b>Early Units</b> pesam mais; no late, o board final.</div>
+    </div>
+
+    <div class="card">
+      <h2>Suas unidades <span id="boardCount"></span></h2>
+      <div class="board" id="board"></div>
+      <div class="hint">Clique numa unidade sua para trocar ★ (1→2→3→remove). Botão direito remove.</div>
+      <div class="row" style="margin-top:8px"><button id="clearBoard">Limpar unidades</button><button id="clearItems">Limpar itens</button></div>
+    </div>
+
+    <div class="card">
+      <h2>Componentes que você tem</h2>
+      <div class="comp-items" id="components"></div>
+      <div class="hint">Clique no ícone para +1, botão direito para −1.</div>
+    </div>
+
+    <div class="card">
+      <h2>Adicionar campeões</h2>
+      <input type="search" id="search" placeholder="Buscar campeão ou trait…">
+      <div class="pool" id="pool"></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="filters">
+      <div class="row seg" id="styleFilter">
+        <button data-v="all">Todas</button>
+        <button data-v="Reroll">Reroll</button>
+        <button data-v="Fast 8">Fast 8</button>
+        <button data-v="Fast 9">Fast 9</button>
+      </div>
+      <label class="row" style="font-size:12px;color:var(--muted)"><input type="checkbox" id="hideX"> esconder tier X (situacional)</label>
+    </div>
+    <div class="results" id="results"><div class="status">Carregando comps do TFTAcademy…</div></div>
+  </section>
+</main>
+
+<script src="../js/engine.js"></script>
+<script src="../js/gep.js"></script>
+<script>
+const STATE_KEY = 'tftrec.state.v1';
+const { esc, IMG } = TFT;
+let S = Object.assign({stage:'2', style:'all', hideX:false, board:{}, comps:{}, useLive:true}, JSON.parse(localStorage.getItem(STATE_KEY)||'{}'));
+const save = () => localStorage.setItem(STATE_KEY, JSON.stringify(S));
+const $ = s => document.querySelector(s);
+let D = null;
+
+function liveState(){
+  try{ const l = JSON.parse(localStorage.getItem(TFTGep.LIVE_KEY)); return l && l.inGame ? TFTGep.toState(l, TFT) : null; }catch{ return null; }
+}
+function inputState(){
+  const L = S.useLive ? liveState() : null;
+  return L && Object.keys(L.board).length ? {...L, live:true} : {stage:S.stage, board:S.board, comps:S.comps, items:[], shop:[]};
+}
+
+async function load(force){
+  $('#meta').textContent = 'carregando…';
+  try{ D = await TFT.load(force); }
+  catch(e){ $('#results').innerHTML = `<div class="status">Não consegui baixar os dados (${esc(e.message)}). Clique em ↻.</div>`; $('#meta').textContent='offline'; return; }
+  $('#meta').textContent = `${D.guides.length} comps · ${D.champs.size} campeões · dados de ${new Date(D.fetchedAt).toLocaleString('pt-BR')}`;
+  renderAll();
+}
+
+function champTile(api, opts={}){
+  const c = D.champs.get(api); const cost = c?.cost||1; const label = c?.label||api;
+  const st = opts.stars ? `<div class="stars">${'★'.repeat(opts.stars)}</div>` : '';
+  return `<div class="champ cost${cost} ${opts.cls||''}" data-api="${esc(api)}" title="${esc(label)}${c?' — '+esc(c.traitNames.join(', ')):''}">
+    <img loading="lazy" src="${IMG.champ(api)}" onerror="this.style.visibility='hidden'">${st}<div class="nm">${esc(c?.name||label)}</div></div>`;
+}
+function renderPool(){
+  const q = $('#search').value.trim().toLowerCase();
+  const list = [...D.champs.values()].filter(c=>c.cost>=1 && c.cost<=5 && (!q || c.label.toLowerCase().includes(q) || c.traitNames.some(t=>t.toLowerCase().includes(q))));
+  const by = {}; list.forEach(c=>(by[c.cost]??=[]).push(c));
+  $('#pool').innerHTML = Object.keys(by).sort().map(k=>
+    `<div class="costrow">${by[k].sort((a,b)=>a.name.localeCompare(b.name)).map(c=>champTile(c.apiName,{cls:S.board[c.apiName]?'sel':''})).join('')}</div>`).join('') || '<div class="empty">Nada encontrado.</div>';
+}
+function renderBoard(){
+  const I = inputState();
+  const keys = Object.keys(I.board);
+  $('#boardCount').textContent = (keys.length ? `(${keys.length})` : '') + (I.live ? ' · ● ao vivo do jogo' : '');
+  $('#board').innerHTML = keys.length ? keys.map(a=>champTile(a,{stars:I.board[a]})).join('') : '<span class="empty">Nenhuma ainda — escolha abaixo os campeões que você tem no board/banco.</span>';
+}
+function renderComponents(){
+  const I = inputState();
+  $('#components').innerHTML = D.components.map(c=>`<div class="citem" data-c="${c.apiName}" title="${esc(c.name)}">
+    <img src="${IMG.item(c.apiName)}" onerror="this.style.visibility='hidden'">
+    <div class="cnt"><b>${I.comps[c.apiName]||0}</b></div></div>`).join('');
+}
+function renderSeg(){
+  document.querySelectorAll('#stage button').forEach(b=>b.classList.toggle('on', b.dataset.v===S.stage));
+  document.querySelectorAll('#styleFilter button').forEach(b=>b.classList.toggle('on', b.dataset.v===S.style));
+  $('#hideX').checked = S.hideX;
+  $('#liveBtn').hidden = !liveState();
+  $('#liveBtn').classList.toggle('on', !!S.useLive);
+}
+function renderResults(){
+  const I = inputState();
+  const scored = TFT.rank(I, {style:S.style, hideX:S.hideX});
+  if(!scored.length){ $('#results').innerHTML = '<div class="status">Nenhuma comp com esses filtros.</div>'; return; }
+  const hasInput = scored[0].hasInput;
+  $('#results').innerHTML = (hasInput ? '' : '<div class="hint" style="margin-bottom:4px">Adicione suas unidades/componentes à esquerda (ou abra uma partida) para ranquear por afinidade. Por enquanto, ordenado por tier.</div>') +
+  scored.map((s,i)=>{
+    const g = s.g;
+    const traits = TFT.compTraits(g).map(x=>`<span class="trait t${x.color}" title="${esc(x.t.name)}"><img src="${IMG.trait(x.t.apiName)}" onerror="this.remove()">${x.n} ${esc(x.t.name)}</span>`).join('');
+    const unit = u => `<div class="unit ${s.have.has(u.apiName)?'have':''}">${champTile(u.apiName,{stars:u.stars})}
+      <div class="its">${(u.items||[]).map(it=>`<img class="${s.canBuild.has(u.apiName+'|'+it)?'can':''}" title="${esc(D.items.get(it)?.name||it)}" src="${IMG.item(it)}" onerror="this.remove()">`).join('')}</div></div>`;
+    const tips = (g.tips||[]).map(t=>`<li><b>${esc(t.stage)}:</b> ${esc(t.tip)}</li>`).join('');
+    return `<article class="comp ${hasInput&&i===0&&s.fit>0?'top':''}">
+      <div class="tier" style="background:var(--${g.tier||'X'})">${esc(g.tier||'?')}</div>
+      <div>
+        <h3>${esc(g.title)}</h3>
+        <div class="sub">${esc(g.style)} · dificuldade ${esc((g.difficulty||'').toLowerCase())}</div>
+        <div class="lbl">Early units</div><div class="units">${g.earlyComp.map(unit).join('')}</div>
+        <div class="lbl">Board final</div><div class="units">${g.finalComp.map(unit).join('')}</div>
+        <div class="lbl">Traits</div><div class="traits">${traits}</div>
+        ${s.shopHits.length?`<div class="why"><span style="color:var(--accent);border-color:var(--accent)">🛒 na loja: ${s.shopHits.map(a=>esc(D.champs.get(a)?.name||a)).join(', ')}</span></div>`:''}
+        ${s.why.length?`<div class="why">${s.why.map(w=>`<span>✓ ${esc(w)}</span>`).join('')}</div>`:''}
+        <details><summary>Dicas por estágio${g.augmentsTip?' e augments':''}</summary>
+          <ul class="tips">${tips}${g.augmentsTip?`<li><b>Augments/itens:</b> ${esc(g.augmentsTip)}</li>`:''}</ul>
+          <a href="https://tftacademy.com/tierlist/comps/${esc(g.compSlug)}" target="_blank" rel="noopener">Guia completo no TFTAcademy ↗</a>
+        </details>
+      </div>
+      <div class="score">
+        <button class="cp" data-code="${esc(TFT.teamCode(g))}" title="Copiar código do Team Planner">📋 Copiar código</button>
+        ${hasInput?`<div class="n">${s.pct}%</div><div class="sub">afinidade</div><div class="bar"><i style="width:${s.pct}%"></i></div>`:''}</div>
+    </article>`;
+  }).join('');
+}
+function renderAll(){ renderSeg(); renderBoard(); renderComponents(); renderPool(); renderResults(); }
+$('#results').addEventListener('click', async e=>{
+  const b = e.target.closest('.cp'); if(!b) return;
+  const ok = await TFT.copy(b.dataset.code);
+  b.textContent = ok ? '✓ Copiado! Cole no Team Planner' : 'Não consegui copiar';
+  b.classList.add('ok');
+  setTimeout(()=>{ b.textContent = '📋 Copiar código'; b.classList.remove('ok'); }, 2000);
+});
+// mexer manualmente desliga o modo "ao vivo"
+const manualEdit = () => { if(S.useLive && liveState()) S.useLive=false; };
+
+$('#pool').addEventListener('click', e=>{
+  const t = e.target.closest('.champ'); if(!t) return; manualEdit();
+  const a = t.dataset.api; S.board[a] ? delete S.board[a] : S.board[a]=1;
+  save(); renderAll();
+});
+$('#board').addEventListener('click', e=>{
+  const t = e.target.closest('.champ'); if(!t) return; manualEdit();
+  const a = t.dataset.api; S.board[a] = (S.board[a]||1)+1; if(S.board[a]>3) delete S.board[a];
+  save(); renderAll();
+});
+$('#board').addEventListener('contextmenu', e=>{
+  const t = e.target.closest('.champ'); if(!t) return; e.preventDefault(); manualEdit();
+  delete S.board[t.dataset.api]; save(); renderAll();
+});
+$('#components').addEventListener('click', e=>{
+  const t = e.target.closest('.citem'); if(!t) return; manualEdit();
+  S.comps[t.dataset.c] = (S.comps[t.dataset.c]||0)+1; save(); renderAll();
+});
+$('#components').addEventListener('contextmenu', e=>{
+  const t = e.target.closest('.citem'); if(!t) return; e.preventDefault(); manualEdit();
+  S.comps[t.dataset.c] = Math.max(0,(S.comps[t.dataset.c]||0)-1); save(); renderAll();
+});
+$('#stage').addEventListener('click', e=>{ if(e.target.dataset.v){ S.stage=e.target.dataset.v; save(); renderSeg(); renderResults(); }});
+$('#styleFilter').addEventListener('click', e=>{ if(e.target.dataset.v){ S.style=e.target.dataset.v; save(); renderSeg(); renderResults(); }});
+$('#hideX').addEventListener('change', e=>{ S.hideX=e.target.checked; save(); renderResults(); });
+$('#search').addEventListener('input', renderPool);
+$('#clearBoard').addEventListener('click', ()=>{ S.board={}; save(); renderAll(); });
+$('#clearItems').addEventListener('click', ()=>{ S.comps={}; save(); renderAll(); });
+$('#refresh').addEventListener('click', ()=>load(true));
+$('#liveBtn').addEventListener('click', ()=>{ S.useLive=!S.useLive; save(); renderAll(); });
+window.addEventListener('storage', e=>{ if(e.key===TFTGep.LIVE_KEY && D) renderAll(); });
+// no Overwolf, links externos abrem no navegador padrão
+document.addEventListener('click', e=>{
+  const a = e.target.closest('a[target=_blank]');
+  if(a && typeof overwolf!=='undefined'){ e.preventDefault(); overwolf.utils.openUrlInDefaultBrowser(a.href); }
+});
+
+load(false);
+</script>
+</body>
+</html>

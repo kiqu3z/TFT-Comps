@@ -1,0 +1,5 @@
+node_modules/
+release/
+tft-overwolf/dist/
+.claude/
+*.log
